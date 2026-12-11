@@ -9,7 +9,6 @@ from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
-from django.utils.text import slugify
 from xhtml2pdf import pisa
 
 from .forms import NoteForm
@@ -19,12 +18,11 @@ NOTE_SORTS = {
     'default': ('-is_pinned', '-updated_at', '-pk'),
     'recent': ('-updated_at', '-pk'),
     'oldest': ('updated_at', 'pk'),
-    'title': ('title', 'pk'),
 }
 NOTES_PER_PAGE = 4
 
 
-def _pdf_link_callback(uri, rel):
+def pdf_link_callback(uri, rel):
     if uri.startswith('/static/'):
         static_file = uri.replace('/static/', '', 1)
         for static_dir in settings.STATICFILES_DIRS:
@@ -34,12 +32,12 @@ def _pdf_link_callback(uri, rel):
     return uri
 
 
-def _get_note_list(request):
+def get_note_list(request):
     notes = Note.objects.filter(user=request.user).prefetch_related('tags')
     available_tags = Tag.objects.filter(user=request.user).order_by('name', 'pk')
     search_query = request.GET.get('q', '').strip()
     pinned_filter = request.GET.get('pinned', '')
-    if pinned_filter not in ('', 'pinned', 'unpinned'):
+    if pinned_filter not in ('', 'pinned'):
         pinned_filter = ''
     sort_order = request.GET.get('sort', 'default')
     if sort_order not in NOTE_SORTS:
@@ -64,8 +62,6 @@ def _get_note_list(request):
         ).distinct()
     if pinned_filter == 'pinned':
         notes = notes.filter(is_pinned=True)
-    elif pinned_filter == 'unpinned':
-        notes = notes.filter(is_pinned=False)
     if selected_tag_ids:
         notes = notes.filter(tags__pk__in=selected_tag_ids).distinct()
 
@@ -82,31 +78,28 @@ def _get_note_list(request):
         'sort_order': sort_order,
         'available_tags': available_tags,
         'selected_tag_ids': selected_tag_ids,
-        'has_active_filters': bool(search_query or pinned_filter or selected_tag_ids),
+        'has_active_filters': bool(
+            search_query or pinned_filter or selected_tag_ids or sort_order != 'default'
+        ),
         'pagination_query': pagination_query.urlencode(),
     }
 
 
-def _pdf_filename_for_note(note):
-    title = slugify(note.title)[:40] or 'note'
-    return f'{title}_{note.pk}.pdf'
-
-
-def _build_pdf_response(note):
+def build_pdf_response(note):
     html_string = render_to_string('notes/pdf_template.html', {'note': note})
     pdf_buffer = io.BytesIO()
-    pdf_result = pisa.CreatePDF(io.StringIO(html_string), pdf_buffer, link_callback=_pdf_link_callback)
+    pdf_result = pisa.CreatePDF(io.StringIO(html_string), pdf_buffer, link_callback=pdf_link_callback)
     if pdf_result.err:
         return None
 
     response = HttpResponse(pdf_buffer.getvalue(), content_type='application/pdf')
-    response['Content-Disposition'] = f'attachment; filename="{_pdf_filename_for_note(note)}"'
+    response['Content-Disposition'] = f'attachment; filename="note_{note.pk}.pdf"'
     return response
 
 
 @login_required(login_url='login')
 def home(request):
-    return render(request, 'home.html', _get_note_list(request))
+    return render(request, 'home.html', get_note_list(request))
 
 
 def about(request):
@@ -158,7 +151,7 @@ def delete_note(request, pk):
 @login_required(login_url='login')
 def export_pdf(request, pk):
     note = get_object_or_404(Note, pk=pk, user=request.user)
-    response = _build_pdf_response(note)
+    response = build_pdf_response(note)
     if response is None:
         return HttpResponse('PDF export failed while generating the document.', status=500)
     return response

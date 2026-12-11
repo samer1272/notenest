@@ -39,10 +39,6 @@
                     <input type="radio" name="pinned" value="pinned" {% if pinned_filter == 'pinned' %}checked{% endif %}>
                     <span>★ Pinned</span>
                 </label>
-                <label class="pinned-filter-option">
-                    <input type="radio" name="pinned" value="unpinned" {% if pinned_filter == 'unpinned' %}checked{% endif %}>
-                    <span>Unpinned</span>
-                </label>
             </div>
         </fieldset>
         <fieldset class="date-sort-field">
@@ -59,10 +55,6 @@
                 <label class="date-sort-option">
                     <input type="radio" name="sort" value="oldest" {% if sort_order == 'oldest' %}checked{% endif %}>
                     <span>Oldest</span>
-                </label>
-                <label class="date-sort-option">
-                    <input type="radio" name="sort" value="title" {% if sort_order == 'title' %}checked{% endif %}>
-                    <span>Title A–Z</span>
                 </label>
             </div>
         </fieldset>

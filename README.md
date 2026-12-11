@@ -13,7 +13,7 @@ run locally while learning or developing the project.
 - Create, view, edit, and delete notes
 - Search note titles, content, and tags
 - Pin notes and filter the note list
-- Sort notes by the latest update, creation date, or title
+- Sort notes with pinned notes first, by newest update, or by oldest update
 - Add tags by separating tag names with commas
 - Add a short bio and profile picture
 - Download an individual note as a PDF
@@ -86,6 +86,10 @@ The app is split into two Django apps:
 
 - `accounts` handles sign-up, login, logout, and profiles
 - `notes` handles notes, tags, filtering, and PDF export
+
+PDF export uses `xhtml2pdf`. The PDF link callback resolves `/static/` URLs
+against `STATICFILES_DIRS` so static assets can be read from disk while the
+document is generated.
 
 ## Acknowledgements
 
